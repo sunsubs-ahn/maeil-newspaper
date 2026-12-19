@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="매일경제 1~5면 주요 기사 요약을 날짜별로 읽고, PressReader 지면으로 바로 이동하는 신문 뷰어" />
+  <meta name="theme-color" content="#f6f1e7" />
+  <title>매일경제 신문보기</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;700;800&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
+  <style>
+    :root {
+      --paper: #f6f1e7;
+      --paper-card: #fbf8f2;
+      --paper-dim: #ebe3d3;
+      --ink: #1b1917;
+      --ink-muted: #5c564e;
+      --ink-faint: #8a8277;
+      --rule: #c9bfae;
+      --rule-soft: #ddd4c4;
+      --rule-strong: #1b1917;
+      --accent: #b83b14;
+      --accent-soft: rgba(184, 59, 20, 0.1);
+      --blue: #2a5ea8;
+      --blue-soft: rgba(42, 94, 168, 0.1);
+      --mark: #ffe08a;
+      --shadow: 0 10px 30px rgba(27, 25, 23, 0.12);
+      --serif: 'Hahmlet', 'Nanum Myeongjo', 'Apple SD Gothic Neo', serif;
+      --sans: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #171512;
+        --paper-card: #211e1a;
+        --paper-dim: #2b2722;
+        --ink: #ece6dc;
+        --ink-muted: #b5ada0;
+        --ink-faint: #827a6f;
+        --rule: #3c362e;
+        --rule-soft: #322d26;
+        --rule-strong: #d8d0c3;
+        --accent: #e06a43;
+        --accent-soft: rgba(224, 106, 67, 0.14);
+        --blue: #7fa9ec;
+        --blue-soft: rgba(127, 169, 236, 0.14);
+        --mark: #7a5a12;
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--serif);
+      line-height: 1.55;
+      min-height: 100%;
+    }
+
+    body {
+      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    button {
+      font-family: var(--sans);
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 14px 16px 0;
+    }
+
+    /* 제호 영역 */
+    .masthead {
+      border-top: 3px solid var(--rule-strong);
+      border-bottom: 4px double var(--rule-strong);
+      padding: 12px 0 10px;
+      text-align: center;
+      position: relative;
+    }
+
+    .masthead-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--sans);
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .masthead-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .masthead-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(26px, 6vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .masthead-sub {
+      margin: 4px 0 0;
+      font-family: var(--sans);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    /* 날짜 네비게이션 */
+    .date-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--sans);
+    }
+
+    .date-btn {
+      appearance: none;
+      border: 1px solid var(--rule);
+      background: var(--paper-card);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .date-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .date-select-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      justify-content: center;
+    }
+
+    .date-select {
+      width: 100%;
+      max-width: 260px;
+      padding: 7px 10px;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: var(--paper-card);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* 날짜 헤더 + PressReader 버튼 */
+    .issue-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: var(--paper-card);
+      border: 1px solid var(--rule);
+      border-left: 4px solid var(--accent);
+      box-shadow: var(--shadow);
+    }
+
+    .issue-tools-info {
+      min-width: 0;
+    }
+
+    .issue-big {
+      font-family: var(--serif);
+      font-size: clamp(19px, 4.4vw, 24px);
+      font-weight: 800;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+
+    .issue-sub {
+      margin-top: 2px;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .pressreader-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      appearance: none;
+      text-decoration: none;
+      background: var(--blue);
+      border: 1px solid var(--blue);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(42, 94, 168, 0.25);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .pressreader-btn:hover {
+      opacity: 0.92;
+    }
+
+    .pressreader-btn:active {
+      transform: translateY(1px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .pressreader-btn {
+        color: #10141c;
+        box-shadow: none;
+      }
+    }
+
+    /* 검색 + 읽음 현황 */
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 0 10px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 240px;
+      min-width: 0;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 38px 10px 34px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      background: var(--paper-card);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .search-input::placeholder {
+      color: var(--ink-faint);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .search-input::-webkit-search-cancel-button {
+      display: none;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      appearance: none;
+      border: none;
+      background: var(--paper-dim);
+      color: var(--ink-muted);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-clear[hidden] {
+      display: none;
+    }
+
+    .progress-chip {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      background: var(--paper-card);
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      padding: 7px 12px;
+      white-space: nowrap;
+    }
+
+    .progress-chip strong {
+      color: var(--accent);
+    }
+
+    /* 면 전환 탭 */
+    .section-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 4px 0 10px;
+      border-bottom: 2px solid var(--rule-strong);
+      overflow-x: auto;
+      scrollbar-width: none;
+      min-width: 0;
+    }
+
+    .section-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      flex: 1 0 auto;
+      appearance: none;
+      border: 1px solid var(--rule);
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .tab-btn .tab-count {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.7;
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    .section-tabs.searching .tab-btn:not(.active) {
+      opacity: 0.6;
+    }
+
+    /* 필터 칩 */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 10px 0 0;
+      font-family: var(--sans);
+    }
+
+    .filter-chip {
+      appearance: none;
+      border: 1px solid var(--rule-soft);
+      background: var(--paper-card);
+      color: var(--ink-muted);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .filter-chip.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+
+    /* 메인 */
+    main {
+      margin-top: 14px;
+      min-height: 200px;
+    }
+
+    .list-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--rule-strong);
+      margin-bottom: 2px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-title .q-mark {
+      color: var(--accent);
+    }
+
+    .panel-count {
+      font-family: var(--sans);
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 600;
+      margin-left: 6px;
+    }
+
+    .list-sub {
+      margin: 0;
+      font-family: var(--sans);
+      font-size: 12px;
+      color: var(--ink-faint);
+      font-weight: 600;
+    }
+
+    .article-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-divider {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 20px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--sans);
+    }
+
+    .page-divider:first-child {
+      margin-top: 12px;
+    }
+
+    .page-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .page-divider-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .page-divider-count {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--ink-faint);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .article-item {
+      padding: 15px 6px 14px;
+      border-bottom: 1px solid var(--rule-soft);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .article-item:hover {
+      background: var(--accent-soft);
+    }
+
+    .article-item:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    .article-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .article-kicker-wrap {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .article-page-tag {
+      display: inline-block;
+      font-family: var(--sans);
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border-radius: 4px;
+      padding: 1px 6px;
+      line-height: 1.5;
+    }
+
+    .article-kicker {
+      display: inline-block;
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.45;
+    }
+
+    .mark-btns {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mark-btn {
+      appearance: none;
+      border: 1px solid var(--rule-soft);
+      background: transparent;
+      color: var(--ink-faint);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.3;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s ease;
+    }
+
+    .mark-btn:hover {
+      border-color: var(--rule);
+      color: var(--ink-muted);
+    }
+
+    .mark-btn[aria-pressed="true"].read-btn {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .mark-btn[aria-pressed="true"].bookmark-btn {
+      color: #a36a00;
+      border-color: #d8a53a;
+      background: rgba(216, 165, 58, 0.16);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .mark-btn[aria-pressed="true"].bookmark-btn {
+        color: #f2c55c;
+        border-color: #a67c24;
+        background: rgba(242, 197, 92, 0.14);
+      }
+    }
+
+    .article-title {
+      margin: 0 0 6px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--ink);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    .article-item.is-read .article-title {
+      color: var(--ink-muted);
+    }
+
+    .article-summary {
+      margin: 0 0 9px;
+      font-family: var(--sans);
+      font-size: 14px;
+      color: var(--ink-muted);
+      line-height: 1.62;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    .article-item.is-read .article-summary {
+      color: var(--ink-faint);
+    }
+
+    .article-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--sans);
+      font-size: 12px;
+      color: var(--ink-faint);
+    }
+
+    .article-more {
+      color: var(--accent);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    mark {
+      background: var(--mark);
+      color: inherit;
+      padding: 0 1px;
+      border-radius: 2px;
+    }
+
+    /* 휴간일 / 빈 상태 / 오류 */
+    .state-box {
+      margin: 24px 0;
+      padding: 36px 20px;
+      background: var(--paper-card);
+      border: 1px solid var(--rule);
+      text-align: center;
+    }
+
+    .state-box h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+
+    .state-box p {
+      margin: 0;
+      font-family: var(--sans);
+      font-size: 14px;
+      color: var(--ink-muted);
+      line-height: 1.6;
+    }
+
+    .state-box .mini-btn {
+      margin-top: 14px;
+    }
+
+    .state-box .empty-emoji {
+      display: block;
+      font-size: 30px;
+      margin-bottom: 8px;
+    }
+
+    .loading-box {
+      margin: 24px 0;
+      padding: 44px 20px;
+      text-align: center;
+      font-family: var(--sans);
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    /* 공통 버튼 */
+    .mini-btn {
+      appearance: none;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      line-height: 1.3;
+    }
+
+    .mini-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .mini-btn[aria-pressed="true"].bookmark-btn {
+      color: #a36a00;
+      border-color: #d8a53a;
+      background: rgba(216, 165, 58, 0.16);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .mini-btn[aria-pressed="true"].bookmark-btn {
+        color: #f2c55c;
+        border-color: #a67c24;
+        background: rgba(242, 197, 92, 0.14);
+      }
+    }
+
+    /* 상세 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 13, 11, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .article-modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      background: var(--paper-card);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      border-top: 4px solid var(--accent);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--sans);
+    }
+
+    .modal-section {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 0;
+    }
+
+    .modal-close {
+      appearance: none;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+    }
+
+    .modal-kicker {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.4;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    .modal-meta {
+      font-family: var(--sans);
+      font-size: 12px;
+      color: var(--ink-faint);
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .modal-text {
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.8;
+      color: var(--ink);
+      white-space: pre-line;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    .modal-fallback-note {
+      margin-top: 14px;
+      padding: 12px;
+      background: var(--paper-dim);
+      border-left: 3px solid var(--accent);
+      font-family: var(--sans);
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.55;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      align-items: center;
+      flex-wrap: wrap;
+      font-family: var(--sans);
+    }
+
+    .modal-footer .spacer {
+      flex: 1 1 auto;
+    }
+
+    .modal-page-link {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--blue);
+      text-decoration: none;
+      padding: 4px 2px;
+      white-space: nowrap;
+    }
+
+    .modal-page-link:hover {
+      text-decoration: underline;
+    }
+
+    .modal-page-link[hidden] {
+      display: none;
+    }
+
+    footer.app-foot {
+      margin-top: 34px;
+      padding: 16px 0 6px;
+      border-top: 4px double var(--rule-strong);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      line-height: 1.7;
+      color: var(--ink-faint);
+      text-align: center;
+    }
+
+    @media (max-width: 560px) {
+      .container {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .date-btn {
+        padding: 7px 8px;
+        font-size: 12px;
+      }
+
+      .section-tabs {
+        gap: 4px;
+      }
+
+      .tab-btn {
+        padding: 7px 8px;
+        font-size: 13px;
+        gap: 3px;
+      }
+
+      .tab-btn .tab-count {
+        font-size: 10.5px;
+      }
+
+      .issue-tools {
+        padding: 12px 14px;
+      }
+
+      .pressreader-btn {
+        width: 100%;
+        padding: 11px 14px;
+      }
+
+      .article-title {
+        font-size: 17px;
+      }
+
+      .article-item {
+        padding-left: 2px;
+        padding-right: 2px;
+      }
+
+      .mark-btn {
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+
+      .modal-title {
+        font-size: 20px;
+      }
+
+      .modal-footer {
+        padding: 10px 14px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="masthead">
+      <div class="masthead-meta">
+        <span class="masthead-badge">📰 매일경제 · 1~5면 기사 요약</span>
+        <span id="issueDateLabel">발행일 불러오는 중</span>
+      </div>
+      <h1 class="masthead-title">매일경제 신문보기</h1>
+      <p class="masthead-sub">매일 아침 6시 업데이트 · 지면 원본은 PressReader에서</p>
+    </header>
+
+    <nav class="date-bar" aria-label="발행일 선택">
+      <button class="date-btn" id="prevDateBtn" type="button">◀ 이전 호</button>
+      <div class="date-select-wrap">
+        <select class="date-select" id="dateSelect" aria-label="날짜 선택"></select>
+      </div>
+      <button class="date-btn" id="nextDateBtn" type="button">다음 호 ▶</button>
+    </nav>
+
+    <section class="issue-tools" id="issueTools" aria-live="polite">
+      <div class="issue-tools-info">
+        <div class="issue-big" id="issueDateBig">신문을 불러오는 중…</div>
+        <div class="issue-sub" id="issueSub">잠시만 기다려 주세요</div>
+      </div>
+      <a class="pressreader-btn" id="pressreaderBtn" href="https://pressreader.nl.go.kr/" target="_blank" rel="noopener noreferrer">📖 PressReader 바로 열기 ↗</a>
+    </section>
+
+    <div class="search-row">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input class="search-input" id="searchInput" type="search" inputmode="search" autocomplete="off" placeholder="키워드 검색 (제목 · 요약 · 기자)" aria-label="기사 키워드 검색" />
+        <button class="search-clear" id="searchClear" type="button" aria-label="검색어 지우기" hidden>✕</button>
+      </div>
+      <div class="progress-chip" id="progressChip" aria-live="polite">읽음 0 · 북마크 0</div>
+    </div>
+
+    <div class="section-tabs" id="sectionTabs" role="tablist" aria-label="면 선택"></div>
+
+    <div class="filter-row" id="filterRow" role="group" aria-label="기사 보기 필터">
+      <button class="filter-chip active" type="button" data-filter="all">전체</button>
+      <button class="filter-chip" type="button" data-filter="unread">○ 안 읽은 기사</button>
+      <button class="filter-chip" type="button" data-filter="bookmarked">★ 북마크</button>
+    </div>
+
+    <main id="mainContent" aria-live="polite">
+      <div class="loading-box">신문을 불러오는 중…</div>
+    </main>
+
+    <footer class="app-foot">
+      기사 요약은 매일경제 지면(1~5면)을 바탕으로 정리했습니다. 지면 원본(사진·광고 포함)은 위의 <strong>PressReader 바로 열기</strong>에서 볼 수 있습니다.<br />
+      읽음 · 북마크 표시는 이 기기의 브라우저(localStorage)에만 저장됩니다.
+    </footer>
+  </div>
+
+  <!-- 기사 상세 모달 -->
+  <div class="modal-backdrop" id="articleModalBackdrop">
+    <div class="article-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <span class="modal-section" id="modalSection"></span>
+        <button class="modal-close" id="closeArticleModal" type="button">닫기 ✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-kicker" id="modalKicker"></div>
+        <h2 class="modal-title" id="modalTitle"></h2>
+        <div class="modal-meta" id="modalMeta"></div>
+        <div class="modal-text" id="modalText"></div>
+        <div class="modal-fallback-note" id="modalFallbackNote" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="mini-btn read-btn" id="modalReadBtn" type="button" aria-pressed="false">○ 읽음</button>
+        <button class="mini-btn bookmark-btn" id="modalBookmarkBtn" type="button" aria-pressed="false">☆ 북마크</button>
+        <a class="modal-page-link" id="modalPageLink" href="#" target="_blank" rel="noopener noreferrer">이 면 지면 보기(PressReader) ↗</a>
+        <span class="spacer"></span>
+        <a class="mini-btn primary" id="modalOriginalLink" href="#" target="_blank" rel="noopener noreferrer">매경 원문 보기 ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var SECTIONS = [
+        { key: 'p1', label: '1면' },
+        { key: 'p2', label: '2면' },
+        { key: 'p3', label: '3면' },
+        { key: 'p4', label: '4면' },
+        { key: 'p5', label: '5면' }
+      ];
+      var STORAGE_READ = 'maeil_read_v1';
+      var STORAGE_BOOK = 'maeil_book_v1';
+      var PRESSREADER_BASE = 'https://pressreader.nl.go.kr/korea-republic/maeil-business-newspaper/';
+
+      var state = {
+        issues: [],
+        currentIssueIdx: 0,
+        currentSection: 'all',
+        viewFilter: 'all',
+        query: '',
+        read: {},
+        book: {},
+        modalEntryId: null,
+        lastFocus: null
+      };
+
+      var dateSelect = document.getElementById('dateSelect');
+      var prevDateBtn = document.getElementById('prevDateBtn');
+      var nextDateBtn = document.getElementById('nextDateBtn');
+      var issueDateLabel = document.getElementById('issueDateLabel');
+      var issueDateBig = document.getElementById('issueDateBig');
+      var issueSub = document.getElementById('issueSub');
+      var pressreaderBtn = document.getElementById('pressreaderBtn');
+      var sectionTabs = document.getElementById('sectionTabs');
+      var filterRow = document.getElementById('filterRow');
+      var searchInput = document.getElementById('searchInput');
+      var searchClear = document.getElementById('searchClear');
+      var progressChip = document.getElementById('progressChip');
+      var mainContent = document.getElementById('mainContent');
+
+      var articleModalBackdrop = document.getElementById('articleModalBackdrop');
+      var modalSection = document.getElementById('modalSection');
+      var modalKicker = document.getElementById('modalKicker');
+      var modalTitle = document.getElementById('modalTitle');
+      var modalMeta = document.getElementById('modalMeta');
+      var modalText = document.getElementById('modalText');
+      var modalFallbackNote = document.getElementById('modalFallbackNote');
+      var modalReadBtn = document.getElementById('modalReadBtn');
+      var modalBookmarkBtn = document.getElementById('modalBookmarkBtn');
+      var modalPageLink = document.getElementById('modalPageLink');
+      var modalOriginalLink = document.getElementById('modalOriginalLink');
+      var closeArticleModal = document.getElementById('closeArticleModal');
+
+      /* ---------- 저장소 ---------- */
+      function loadSet(key) {
+        try {
+          var raw = window.localStorage.getItem(key);
+          if (!raw) return {};
+          var arr = JSON.parse(raw);
+          var out = {};
+          if (Array.isArray(arr)) {
+            arr.forEach(function (id) { if (typeof id === 'string') out[id] = true; });
+          }
+          return out;
+        } catch (err) {
+          return {};
+        }
+      }
+
+      function saveSet(key, map) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(Object.keys(map)));
+        } catch (err) {
+          /* 저장 공간을 쓸 수 없어도 화면은 계속 동작한다 */
+        }
+      }
+
+      function countKeys(map) {
+        var n = 0;
+        for (var k in map) { if (Object.prototype.hasOwnProperty.call(map, k)) n += 1; }
+        return n;
+      }
+
+      state.read = loadSet(STORAGE_READ);
+      state.book = loadSet(STORAGE_BOOK);
+
+      /* ---------- 유틸 ---------- */
+      function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = text;
+        return node;
+      }
+
+      function setHighlighted(node, text, query) {
+        node.textContent = '';
+        var str = text || '';
+        var q = (query || '').trim().toLowerCase();
+        if (!q) {
+          node.textContent = str;
+          return;
+        }
+        var lower = str.toLowerCase();
+        var pos = 0;
+        var guard = 0;
+        while (pos <= str.length && guard < 500) {
+          guard += 1;
+          var idx = lower.indexOf(q, pos);
+          if (idx < 0) {
+            if (pos < str.length) node.appendChild(document.createTextNode(str.slice(pos)));
+            break;
+          }
+          if (idx > pos) node.appendChild(document.createTextNode(str.slice(pos, idx)));
+          var mark = document.createElement('mark');
+          mark.textContent = str.slice(idx, idx + q.length);
+          node.appendChild(mark);
+          pos = idx + q.length;
+          if (q.length === 0) break;
+        }
+      }
+
+      function currentIssue() {
+        return state.issues[state.currentIssueIdx] || null;
+      }
+
+      function pressreaderUrlFor(issue) {
+        if (issue && issue.pressreaderUrl) return issue.pressreaderUrl;
+        if (issue && issue.date) return PRESSREADER_BASE + issue.date.replace(/-/g, '') + '/page/1';
+        return 'https://pressreader.nl.go.kr/';
+      }
+
+      function pageUrl(issue, sectionKey, sectionObj) {
+        if (sectionObj && sectionObj.pressreaderUrl) return sectionObj.pressreaderUrl;
+        var num = sectionObj && sectionObj.pressreaderPage ? sectionObj.pressreaderPage : (Number(String(sectionKey).replace('p', '')) || 1);
+        return PRESSREADER_BASE + issue.date.replace(/-/g, '') + '/page/' + num;
+      }
+
+      function formatKoreanDate(dateStr, weekday) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || '');
+        if (!m) return dateStr || '';
+        return m[1] + '년 ' + Number(m[2]) + '월 ' + Number(m[3]) + '일' + (weekday ? ' ' + weekday : '');
+      }
+
+      function totalArticleCount(issue) {
+        if (!issue || !issue.sections) return 0;
+        var n = 0;
+        SECTIONS.forEach(function (sec) {
+          var s = issue.sections[sec.key];
+          if (s && Array.isArray(s.articles)) n += s.articles.length;
+        });
+        return n;
+      }
+
+      /* ---------- 데이터 수집 ---------- */
+      function collectEntries(issue, scope) {
+        var out = [];
+        if (!issue || !issue.sections) return out;
+        SECTIONS.forEach(function (sec) {
+          if (scope !== 'all' && sec.key !== scope) return;
+          var s = issue.sections[sec.key];
+          if (!s) return;
+          var articles = Array.isArray(s.articles) ? s.articles : [];
+          articles.forEach(function (art, idx) {
+            out.push({
+              id: issue.date + '::' + sec.key + '::' + idx,
+              pageKey: sec.key,
+              pageLabel: s.pageLabel || sec.label,
+              pageTitle: s.section || '',
+              sectionObj: s,
+              art: art,
+              idx: idx
+            });
+          });
+        });
+        return out;
+      }
+
+      function matchesQuery(entry, q) {
+        var a = entry.art || {};
+        var hay = [a.title, a.kicker, a.summary, a.body, a.byline, entry.pageLabel, entry.pageTitle]
+          .filter(Boolean).join('\n').toLowerCase();
+        return hay.indexOf(q) >= 0;
+      }
+
+      /* ---------- 상단 UI ---------- */
+      function renderDateSelect() {
+        dateSelect.innerHTML = '';
+        if (!state.issues.length) {
+          var opt = document.createElement('option');
+          opt.textContent = '등록된 신문이 없습니다';
+          dateSelect.appendChild(opt);
+          prevDateBtn.disabled = true;
+          nextDateBtn.disabled = true;
+          return;
+        }
+        state.issues.forEach(function (issue, idx) {
+          var o = document.createElement('option');
+          o.value = String(idx);
+          o.textContent = issue.holiday
+            ? issue.date + ' (휴간)'
+            : issue.date + ' (' + (issue.weekday || '') + ')';
+          dateSelect.appendChild(o);
+        });
+        dateSelect.value = String(state.currentIssueIdx);
+        prevDateBtn.disabled = state.currentIssueIdx >= state.issues.length - 1;
+        nextDateBtn.disabled = state.currentIssueIdx <= 0;
+      }
+
+      function renderIssueTools(issue) {
+        if (!issue) {
+          issueDateLabel.textContent = '대기 중';
+          issueDateBig.textContent = '등록된 신문이 없습니다';
+          issueSub.textContent = '새 신문이 올라오면 여기에 표시됩니다';
+          pressreaderBtn.href = 'https://pressreader.nl.go.kr/';
+          return;
+        }
+        issueDateLabel.textContent = issue.date + ' ' + (issue.weekday || '') + ' · ' + (issue.edition || '조간');
+        issueDateBig.textContent = formatKoreanDate(issue.date, issue.weekday);
+        var total = totalArticleCount(issue);
+        issueSub.textContent = issue.holiday
+          ? '휴간일 · 이 날은 신문이 발행되지 않았습니다'
+          : (issue.edition || '조간') + ' · 1~5면 기사 ' + total + '건';
+        pressreaderBtn.href = pressreaderUrlFor(issue);
+      }
+
+      function renderProgress(issue) {
+        if (!issue || issue.holiday) {
+          progressChip.innerHTML = '';
+          progressChip.textContent = '읽음 0 · 북마크 0';
+          return;
+        }
+        var entries = collectEntries(issue, 'all');
+        var readN = 0;
+        var bookN = 0;
+        entries.forEach(function (e) {
+          if (state.read[e.id]) readN += 1;
+          if (state.book[e.id]) bookN += 1;
+        });
+        progressChip.innerHTML = '';
+        progressChip.appendChild(document.createTextNode('읽음 '));
+        var strong = el('strong', null, readN + '/' + entries.length);
+        progressChip.appendChild(strong);
+        progressChip.appendChild(document.createTextNode(' · 🔖 ' + bookN));
+      }
+
+      function renderTabs(issue) {
+        sectionTabs.innerHTML = '';
+        sectionTabs.classList.toggle('searching', Boolean(state.query.trim()));
+        if (!issue || issue.holiday || !state.issues.length) {
+          sectionTabs.style.display = 'none';
+          filterRow.style.display = 'none';
+          return;
+        }
+        sectionTabs.style.display = '';
+        filterRow.style.display = '';
+
+        var allBtn = document.createElement('button');
+        allBtn.type = 'button';
+        allBtn.className = 'tab-btn' + (state.currentSection === 'all' ? ' active' : '');
+        allBtn.setAttribute('role', 'tab');
+        allBtn.setAttribute('aria-selected', state.currentSection === 'all' ? 'true' : 'false');
+        allBtn.appendChild(document.createTextNode('전체'));
+        var allCount = el('span', 'tab-count', String(totalArticleCount(issue)));
+        allBtn.appendChild(allCount);
+        allBtn.addEventListener('click', function () { selectTab('all'); });
+        sectionTabs.appendChild(allBtn);
+
+        SECTIONS.forEach(function (sec) {
+          var s = issue.sections && issue.sections[sec.key];
+          var n = s && Array.isArray(s.articles) ? s.articles.length : 0;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tab-btn' + (state.currentSection === sec.key ? ' active' : '');
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-selected', state.currentSection === sec.key ? 'true' : 'false');
+          btn.dataset.section = sec.key;
+          btn.appendChild(document.createTextNode(sec.label));
+          btn.appendChild(el('span', 'tab-count', String(n)));
+          btn.addEventListener('click', function () { selectTab(sec.key); });
+          sectionTabs.appendChild(btn);
+        });
+      }
+
+      function selectTab(key) {
+        state.currentSection = key;
+        if (state.query.trim()) {
+          state.query = '';
+          searchInput.value = '';
+        }
+        searchClear.hidden = true;
+        renderAll();
+      }
+
+      function setViewFilter(filter) {
+        state.viewFilter = filter;
+        Array.prototype.forEach.call(filterRow.querySelectorAll('.filter-chip'), function (chip) {
+          chip.classList.toggle('active', chip.dataset.filter === filter);
+        });
+        renderBody(currentIssue());
+      }
+
+      /* ---------- 기사 목록 ---------- */
+      function buildArticleItem(entry, query, grouped) {
+        var a = entry.art || {};
+        var isRead = Boolean(state.read[entry.id]);
+        var isBook = Boolean(state.book[entry.id]);
+
+        var item = el('article', 'article-item' + (isRead ? ' is-read' : ''));
+        item.dataset.id = entry.id;
+        item.dataset.page = entry.pageKey;
+        item.tabIndex = 0;
+        item.setAttribute('role', 'button');
+        item.setAttribute('aria-label', a.title + ' — 상세 보기');
+
+        var top = el('div', 'article-top');
+        var kickWrap = el('div', 'article-kicker-wrap');
+        if (grouped) kickWrap.appendChild(el('span', 'article-page-tag', entry.pageLabel || ''));
+        if (a.kicker) {
+          var kick = el('span', 'article-kicker');
+          setHighlighted(kick, a.kicker, query);
+          kickWrap.appendChild(kick);
+        }
+        top.appendChild(kickWrap);
+
+        var marks = el('div', 'mark-btns');
+
+        var readBtn = el('button', 'mark-btn read-btn', isRead ? '✓ 읽음' : '○ 읽음');
+        readBtn.type = 'button';
+        readBtn.setAttribute('aria-pressed', isRead ? 'true' : 'false');
+        readBtn.title = isRead ? '읽음 해제' : '읽음으로 표시';
+        readBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          toggleRead(entry.id);
+        });
+        marks.appendChild(readBtn);
+
+        var bookBtn = el('button', 'mark-btn bookmark-btn', isBook ? '★ 북마크' : '☆ 북마크');
+        bookBtn.type = 'button';
+        bookBtn.setAttribute('aria-pressed', isBook ? 'true' : 'false');
+        bookBtn.title = isBook ? '북마크 해제' : '북마크 저장';
+        bookBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          toggleBookmark(entry.id);
+        });
+        marks.appendChild(bookBtn);
+
+        top.appendChild(marks);
+        item.appendChild(top);
+
+        var title = el('h3', 'article-title');
+        setHighlighted(title, a.title || '', query);
+        item.appendChild(title);
+
+        if (a.summary) {
+          var summary = el('p', 'article-summary');
+          setHighlighted(summary, a.summary, query);
+          item.appendChild(summary);
+        }
+
+        var foot = el('div', 'article-foot');
+        foot.appendChild(el('span', 'article-byline', a.byline || '매일경제'));
+        foot.appendChild(el('span', 'article-more', '자세히 보기 ›'));
+        item.appendChild(foot);
+
+        item.addEventListener('click', function () { openArticleModal(entry); });
+        item.addEventListener('keydown', function (ev) {
+          if (ev.target !== item) return;
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            openArticleModal(entry);
+          }
+        });
+
+        return item;
+      }
+
+      function renderStateBox(title, message, emoji) {
+        var box = el('div', 'state-box');
+        if (emoji) box.appendChild(el('span', 'empty-emoji', emoji));
+        box.appendChild(el('h2', null, title));
+        box.appendChild(el('p', null, message));
+        return box;
+      }
+
+      function renderBody(issue) {
+        mainContent.innerHTML = '';
+
+        if (!issue) {
+          mainContent.appendChild(renderStateBox('아직 등록된 기사가 없습니다', '새 신문 요약이 올라오면 이곳에 표시됩니다.', '📰'));
+          return;
+        }
+        if (issue.holiday) {
+          var hol = renderStateBox('오늘은 신문 휴간일입니다', issue.holidayReason || '공휴일 또는 신문 없는 날로 지면이 발행되지 않았습니다.', '☕');
+          var prLink = el('a', 'mini-btn primary', '📖 PressReader 둘러보기 ↗');
+          prLink.href = pressreaderUrlFor(issue);
+          prLink.target = '_blank';
+          prLink.rel = 'noopener noreferrer';
+          hol.appendChild(prLink);
+          mainContent.appendChild(hol);
+          return;
+        }
+
+        var q = state.query.trim();
+        var qLower = q.toLowerCase();
+        var grouped;
+        var entries;
+        var baseLabel;
+
+        if (q) {
+          entries = collectEntries(issue, 'all').filter(function (e) { return matchesQuery(e, qLower); });
+          grouped = true;
+          baseLabel = '';
+        } else {
+          entries = collectEntries(issue, state.currentSection);
+          grouped = state.currentSection === 'all';
+          baseLabel = state.currentSection === 'all' ? '전체 기사' : '';
+        }
+
+        var beforeFilterCount = entries.length;
+
+        if (state.viewFilter === 'unread') {
+          entries = entries.filter(function (e) { return !state.read[e.id]; });
+        } else if (state.viewFilter === 'bookmarked') {
+          entries = entries.filter(function (e) { return Boolean(state.book[e.id]); });
+        }
+
+        var head = el('div', 'list-head');
+        var h2 = el('h2', 'panel-title');
+        if (q) {
+          h2.appendChild(document.createTextNode('‘'));
+          h2.appendChild(el('span', 'q-mark', q));
+          h2.appendChild(document.createTextNode('’ 검색 결과'));
+          h2.appendChild(el('span', 'panel-count', entries.length + '건'));
+        } else if (state.currentSection === 'all') {
+          h2.appendChild(document.createTextNode('전체 기사'));
+          h2.appendChild(el('span', 'panel-count', entries.length + '건'));
+        } else {
+          var secObj = issue.sections && issue.sections[state.currentSection];
+          var secLabel = (secObj && secObj.pageLabel) || state.currentSection;
+          var secTitle = (secObj && secObj.section) || '';
+          h2.appendChild(document.createTextNode(state.currentSection.replace('p', '') + '면'));
+          if (secTitle) h2.appendChild(document.createTextNode(' · ' + secTitle));
+          var cnt = el('span', 'panel-count', entries.length + '건');
+          h2.appendChild(cnt);
+          h2.dataset.pageLabel = secLabel;
+        }
+        head.appendChild(h2);
+
+        var subText = '';
+        if (q && state.currentSection !== 'all') subText = '1~5면 전체에서 검색 · ';
+        if (state.viewFilter === 'unread') subText += '안 읽은 기사만 (전체 ' + beforeFilterCount + '건)';
+        else if (state.viewFilter === 'bookmarked') subText += '북마크한 기사만 (전체 ' + beforeFilterCount + '건)';
+        if (subText) head.appendChild(el('p', 'list-sub', subText));
+        mainContent.appendChild(head);
+
+        if (!entries.length) {
+          var emptyBox;
+          if (q) {
+            var oldQ = q;
+            emptyBox = renderStateBox('검색 결과가 없습니다', '‘' + oldQ + '’와(과) 일치하는 기사를 찾지 못했어요. 다른 키워드로 검색해 보세요.', '🔎');
+            var clearBtn = el('button', 'mini-btn', '검색어 지우기');
+            clearBtn.type = 'button';
+            clearBtn.addEventListener('click', function () {
+              state.query = '';
+              searchInput.value = '';
+              searchClear.hidden = true;
+              renderAll();
+            });
+            emptyBox.appendChild(clearBtn);
+          } else if (state.viewFilter === 'unread') {
+            emptyBox = renderStateBox('모든 기사를 읽었어요', '이 범위의 기사를 전부 읽었습니다. 수고하셨어요!', '🎉');
+          } else if (state.viewFilter === 'bookmarked') {
+            emptyBox = renderStateBox('북마크한 기사가 없어요', '기사 오른쪽의 ☆ 북마크를 누르면 여기에 모아 볼 수 있어요.', '🔖');
+          } else {
+            emptyBox = renderStateBox('등록된 주요 기사 요약이 없습니다', '이 면의 기사 요약이 아직 준비되지 않았어요.', '📰');
+          }
+          mainContent.appendChild(emptyBox);
+          return;
+        }
+
+        var list = el('div', 'article-list');
+        var lastGroup = null;
+        entries.forEach(function (entry) {
+          if (grouped && entry.pageKey !== lastGroup) {
+            lastGroup = entry.pageKey;
+            var groupCount = entries.filter(function (x) { return x.pageKey === entry.pageKey; }).length;
+            var divider = el('div', 'page-divider');
+            divider.appendChild(el('span', 'page-pill', entry.pageLabel || ''));
+            divider.appendChild(el('span', 'page-divider-title', entry.pageTitle || ''));
+            divider.appendChild(el('span', 'page-divider-count', groupCount + '건'));
+            list.appendChild(divider);
+          }
+          list.appendChild(buildArticleItem(entry, q, grouped));
+        });
+        mainContent.appendChild(list);
+      }
+
+      function renderAll() {
+        renderDateSelect();
+        var issue = currentIssue();
+        renderIssueTools(issue);
+        renderProgress(issue);
+        renderTabs(issue);
+        renderBody(issue);
+      }
+
+      /* ---------- 읽음/북마크 ---------- */
+      function toggleRead(id) {
+        if (state.read[id]) delete state.read[id];
+        else state.read[id] = true;
+        saveSet(STORAGE_READ, state.read);
+        var issue = currentIssue();
+        renderProgress(issue);
+        renderBody(issue);
+        updateModalMarks();
+      }
+
+      function toggleBookmark(id) {
+        if (state.book[id]) delete state.book[id];
+        else state.book[id] = true;
+        saveSet(STORAGE_BOOK, state.book);
+        var issue = currentIssue();
+        renderProgress(issue);
+        renderBody(issue);
+        updateModalMarks();
+      }
+
+      /* ---------- 상세 모달 ---------- */
+      function findEntryById(id) {
+        var issue = currentIssue();
+        var list = collectEntries(issue, 'all');
+        for (var i = 0; i < list.length; i += 1) {
+          if (list[i].id === id) return list[i];
+        }
+        return null;
+      }
+
+      function updateModalMarks() {
+        if (!state.modalEntryId) return;
+        var isRead = Boolean(state.read[state.modalEntryId]);
+        var isBook = Boolean(state.book[state.modalEntryId]);
+        modalReadBtn.textContent = isRead ? '✓ 읽음' : '○ 읽음';
+        modalReadBtn.setAttribute('aria-pressed', isRead ? 'true' : 'false');
+        modalBookmarkBtn.textContent = isBook ? '★ 북마크' : '☆ 북마크';
+        modalBookmarkBtn.setAttribute('aria-pressed', isBook ? 'true' : 'false');
+      }
+
+      function openArticleModal(entry) {
+        var issue = currentIssue();
+        var a = entry.art || {};
+        if (!issue) return;
+        state.modalEntryId = entry.id;
+        state.lastFocus = document.activeElement;
+
+        modalSection.textContent = issue.date + ' ' + (issue.weekday || '') + ' · ' + (entry.pageLabel || '') + (entry.pageTitle ? ' · ' + entry.pageTitle : '');
+        modalKicker.textContent = a.kicker || '';
+        modalKicker.style.display = a.kicker ? '' : 'none';
+        modalTitle.textContent = a.title || '';
+
+        var metaParts = [];
+        if (a.byline) metaParts.push(a.byline);
+        metaParts.push(issue.paper || '매일경제');
+        if (issue.edition) metaParts.push(issue.edition);
+        modalMeta.textContent = metaParts.join(' · ');
+
+        var bodyText = typeof a.body === 'string' ? a.body.trim() : '';
+        if (bodyText) {
+          modalText.textContent = bodyText;
+          modalFallbackNote.style.display = 'none';
+        } else {
+          modalText.textContent = a.summary || '요약 정보가 없습니다.';
+          modalFallbackNote.style.display = 'block';
+          modalFallbackNote.textContent = '이 기사는 본문 텍스트가 연동되지 않아 요약만 표시됩니다. 아래 ‘매경 원문 보기’에서 전체 기사를 확인할 수 있어요.';
+        }
+
+        if (a.url) {
+          modalOriginalLink.href = a.url;
+        } else {
+          modalOriginalLink.href = 'https://www.mk.co.kr/search?word=' + encodeURIComponent(a.title || '');
+        }
+        modalPageLink.href = pageUrl(issue, entry.pageKey, entry.sectionObj);
+
+        updateModalMarks();
+
+        /* 자세히 연 기사는 읽음으로 표시 */
+        if (!state.read[entry.id]) {
+          state.read[entry.id] = true;
+          saveSet(STORAGE_READ, state.read);
+          renderProgress(issue);
+          renderBody(issue);
+          updateModalMarks();
+        }
+
+        articleModalBackdrop.classList.add('open');
+        document.body.classList.add('modal-open');
+        closeArticleModal.focus({ preventScroll: true });
+      }
+
+      function closeArticleModalFn() {
+        if (!articleModalBackdrop.classList.contains('open')) return;
+        articleModalBackdrop.classList.remove('open');
+        document.body.classList.remove('modal-open');
+        state.modalEntryId = null;
+        if (state.lastFocus && typeof state.lastFocus.focus === 'function') {
+          try { state.lastFocus.focus({ preventScroll: true }); } catch (err) { /* 무시 */ }
+        }
+        state.lastFocus = null;
+      }
+
+      closeArticleModal.addEventListener('click', closeArticleModalFn);
+      articleModalBackdrop.addEventListener('click', function (ev) {
+        if (ev.target === articleModalBackdrop) closeArticleModalFn();
+      });
+      modalReadBtn.addEventListener('click', function () {
+        if (state.modalEntryId) toggleRead(state.modalEntryId);
+      });
+      modalBookmarkBtn.addEventListener('click', function () {
+        if (state.modalEntryId) toggleBookmark(state.modalEntryId);
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && articleModalBackdrop.classList.contains('open')) {
+          closeArticleModalFn();
+        }
+      });
+
+      /* ---------- 이벤트 ---------- */
+      dateSelect.addEventListener('change', function (ev) {
+        state.currentIssueIdx = Number(ev.target.value) || 0;
+        if (state.query.trim()) {
+          state.query = '';
+          searchInput.value = '';
+          searchClear.hidden = true;
+        }
+        renderAll();
+      });
+      prevDateBtn.addEventListener('click', function () {
+        if (state.currentIssueIdx < state.issues.length - 1) {
+          state.currentIssueIdx += 1;
+          renderAll();
+        }
+      });
+      nextDateBtn.addEventListener('click', function () {
+        if (state.currentIssueIdx > 0) {
+          state.currentIssueIdx -= 1;
+          renderAll();
+        }
+      });
+
+      var searchTimer = null;
+      searchInput.addEventListener('input', function () {
+        var val = searchInput.value;
+        searchClear.hidden = !val;
+        if (searchTimer) window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(function () {
+          state.query = val;
+          renderTabs(currentIssue());
+          renderBody(currentIssue());
+        }, 80);
+      });
+      searchClear.addEventListener('click', function () {
+        searchInput.value = '';
+        state.query = '';
+        searchClear.hidden = true;
+        renderTabs(currentIssue());
+        renderBody(currentIssue());
+        searchInput.focus();
+      });
+
+      filterRow.addEventListener('click', function (ev) {
+        var chip = ev.target.closest ? ev.target.closest('.filter-chip') : null;
+        if (!chip) return;
+        setViewFilter(chip.dataset.filter || 'all');
+      });
+
+      /* ---------- 데이터 불러오기 ---------- */
+      function showLoading() {
+        issueDateLabel.textContent = '발행일 불러오는 중';
+        issueDateBig.textContent = '신문을 불러오는 중…';
+        issueSub.textContent = '잠시만 기다려 주세요';
+        mainContent.innerHTML = '<div class="loading-box">신문을 불러오는 중…</div>';
+      }
+
+      function showLoadError(err) {
+        issueDateLabel.textContent = '불러오기 실패';
+        issueDateBig.textContent = '기사 데이터를 불러오지 못했어요';
+        issueSub.textContent = '인터넷 연결을 확인한 뒤 다시 시도해 주세요';
+        mainContent.innerHTML = '';
+        var box = renderStateBox('기사 데이터를 불러오지 못했어요', '잠시 뒤 다시 시도해 주세요. (' + (err && err.message ? err.message : '네트워크 오류') + ')', '📡');
+        var retry = el('button', 'mini-btn', '다시 불러오기');
+        retry.type = 'button';
+        retry.addEventListener('click', loadData);
+        box.appendChild(retry);
+        mainContent.appendChild(box);
+      }
+
+      function loadData() {
+        showLoading();
+        var url = './data/issues.json?t=' + Date.now();
+        fetch(url, { cache: 'no-store' })
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(function (data) {
+            var issues = data && Array.isArray(data.issues) ? data.issues : [];
+            state.issues = issues;
+            state.currentIssueIdx = 0;
+            renderAll();
+          })
+          .catch(function (err) {
+            showLoadError(err);
+          });
+      }
+
+      loadData();
+    })();
+  </script>
+</body>
+</html>
