@@ -11,7 +11,7 @@
 - **키워드 검색** — 제목 · 요약 · 본문 · 기자 · 면 제목에서 1~5면 전체를 검색하고, 일치한 글자를 노랗게 표시합니다.
 - **읽음 · 북마크** — 기사마다 `○ 읽음` / `☆ 북마크` 버튼. 기사를 열면 자동으로 읽음 표시가 되고, `안 읽은 기사` · `북마크` 필터로 모아 볼 수 있습니다.
 - **기사 상세 모달** — 기사를 누르면 요약 전문과 함께 `매경 원문 보기 ↗`, `이 면 지면 보기(PressReader) ↗` 버튼이 열립니다.
-- **PressReader 바로 열기** — 날짜 상단의 버튼으로 그날 1면 지면(`https://pressreader.nl.go.kr/korea-republic/maeil-business-newspaper/YYYYMMDD/page/1`)을 엽니다.
+- **PressReader 바로 열기** — 날짜 상단의 버튼으로 그날 1면 지면(`https://pressreader.nl.go.kr/korea-republic/maeil-business-newspaper/YYYYMMDD/page/1`)을 엽니다. 이 주소는 국립중앙도서관 로그인 세션이 없으면 국립중앙도서관 로그인 페이지(`https://www.nl.go.kr/NL/contents/N60100000000.do`)로 안내되므로, 버튼 아래에 작은 **국립중앙도서관 로그인 ↗** 버튼과 안내 문구를 함께 둡니다. 국립중앙도서관에 로그인한 뒤 PressReader를 열면 지면이 보입니다.
 - **라이트/다크 모드** 자동, 모바일 우선 레이아웃, PWA(홈 화면에 추가).
 
 ## 저작권 보호 — 지면 이미지는 넣지 않습니다
@@ -77,4 +77,4 @@
 
 ## 폰트
 
-Google Fonts **Hahmlet**(제목 · 제호)과 **Pretendard** 웹폰트를 불러옵니다. 네트워크가 없으면 기본 글꼴로 표시됩니다.
+Google Fonts **Gaegu**(`wght@400;700`)를 전체 글꼴(제호 · 제목 · 요약 · 버튼 · 모달)로 불러오고, **Pretendard**와 시스템 글꼴을 폴백으로 둡니다. 네트워크가 없으면 기본 글꼴로 표시됩니다.
